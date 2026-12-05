@@ -38,7 +38,7 @@ const seed=()=>({states:{},events:[],active:null,notifications:null});
 let signedIn=false,pending=null;
 let data=seed();try{const saved=JSON.parse(localStorage.getItem('fuelgo-mx-v4')||'null');if(saved&&saved.states&&Array.isArray(saved.events))data={...data,...saved};}catch(e){}
 function save(){try{localStorage.setItem('fuelgo-mx-demo-v4',JSON.stringify(data));}catch(e){}}
-const state=o=>data.states[o.id]||'available', money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'MXN',maximumFractionDigits:2,minimumFractionDigits:0}).format(n)+' MXN';
+const state=o=>data.states[o.id]||'available', money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',currencyDisplay:'code',maximumFractionDigits:0,minimumFractionDigits:0}).format(n);
 const logo=b=>brands[b][1]?'<img class="logo" src="./'+brands[b][1]+'" alt="'+brands[b][0]+'">':'<span class="logo logo-fallback" aria-label="'+brands[b][0]+'">'+brands[b][0]+'</span>';
 const btn=(label,action,id='',cls='primary')=>'<button type="button" class="'+cls+'" data-action="'+action+'" data-id="'+id+'">'+label+'</button>';
 const status=o=>'<span class="status '+state(o)+'">'+names[state(o)]+'</span>';
