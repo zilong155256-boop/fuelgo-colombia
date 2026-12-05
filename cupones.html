@@ -42,9 +42,28 @@ const offers=[
 const names={available:'Disponible',claimed:'Obtenido',used:'Utilizado',expired:'Vencido'};
 const seed=()=>({states:{},events:[],active:null,notifications:null});
 const demoStorageKey='fuelgo-mx-demo-v4';
-let signedIn=false,pending=null;
-let data=seed();try{const saved=JSON.parse(localStorage.getItem(demoStorageKey)||localStorage.getItem('fuelgo-mx-v4')||'null');if(saved&&saved.states&&Array.isArray(saved.events))data={...data,...saved};}catch(e){}
-function save(){try{localStorage.setItem(demoStorageKey,JSON.stringify(data));}catch(e){}}
+let signedIn = false, pending = null;
+let activeAccount = null, data = seed();
+
+function applySession(session) {
+  const account = session?.user?.email_confirmed_at ? session.user.id : null;
+  if (account === activeAccount) return false;
+  activeAccount = account;
+  signedIn = Boolean(account);
+  data = seed();
+  if (account) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(demoStorageKey + ':' + account));
+      if (saved?.states && Array.isArray(saved.events)) data = {...data, ...saved};
+    } catch {}
+  }
+  return true;
+}
+
+function save() {
+  if (!activeAccount) return;
+  try { localStorage.setItem(demoStorageKey + ':' + activeAccount, JSON.stringify(data)); } catch {}
+}
 const state=o=>data.states[o.id]||'available', money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',currencyDisplay:'code',maximumFractionDigits:0,minimumFractionDigits:0}).format(n);
 const logo=b=>brands[b][1]?'<img class="logo" src="./'+brands[b][1]+'" alt="'+brands[b][0]+'">':'<span class="logo logo-fallback" aria-label="'+brands[b][0]+'">'+brands[b][0]+'</span>';
 const btn=(label,action,id='',cls='primary')=>'<button type="button" class="'+cls+'" data-action="'+action+'" data-id="'+id+'">'+label+'</button>';
@@ -80,26 +99,54 @@ function qr(){
     btn('Probar escáner','scan-preview') + '</div></div>';
 }
 function couponPreview(o){sheet('Mi cupón','<div class="qr-panel">'+logo(o.b)+'<h2>'+brands[o.b][0]+'</h2><strong class="coupon-amount">'+o.headline+' '+o.unit+'</strong>'+qrArt()+'<p class="small-note">No válido para canje</p>'+btn('Simular uso del cupón','use',o.id,'primary full')+'</div>')}
-function authForm(mode = 'login', email = '') {
-  const register = mode === 'register';
+function authForm(mode = 'login', email = '', message = '') {
   const verify = mode === 'verify';
-  const title = verify ? 'Verificar correo electrónico' : register ? 'Crear cuenta' : 'Iniciar sesión';
-  const heading = verify ? 'Revisa tu correo' : register ? 'Crea tu cuenta' : 'Bienvenido a Ruta5';
-  const credentialFields = verify
-    ? '<label class="field">Código de verificación<input name="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required></label>'
-    : '<label class="field">Contraseña<input name="password" type="password" autocomplete="' +
-      (register ? 'new-password" minlength="8' : 'current-password') + '" required></label>' +
-      (register ? '<label class="field">Confirmar contraseña<input name="confirm" type="password" autocomplete="new-password" required></label>' : '');
-  sheet(title, '<form class="auth-preview" method="post" data-auth="' + mode + '">' +
-    '<div class="auth-heading"><img src="./assets/fuelgo-borderless.svg" alt="Ruta5"><h2>' + heading + '</h2></div>' +
-    (verify ? '<p>Abre el enlace del correo de confirmación o introduce el código que incluye.</p>' : '') +
-    '<div class="auth-fields"><label class="field">Correo electrónico<input name="email" type="email" autocomplete="email" required' +
-    (verify ? ' readonly' : '') + '></label>' + credentialFields + '</div>' +
-    '<p data-auth-status role="status" hidden></p>' +
-    '<button class="primary full" type="submit">' + title + '</button>' +
-    '<div class="auth-switch"><span>' + (register ? '¿Ya tienes cuenta?' : verify ? '' : '¿No tienes cuenta?') + '</span>' +
-    btn(register || verify ? 'Iniciar sesión' : 'Crear cuenta', register || verify ? 'login' : 'register', '', 'link') + '</div></form>');
-  modal.querySelector('[name="email"]').value = email;
+  const recovery = mode === 'recover';
+  const change = mode === 'new-password';
+  const register = mode === 'register';
+  const requireNewPassword = register || change;
+  const titles = {
+    login: 'Iniciar sesión', register: 'Crear cuenta', verify: 'Verificar correo electrónico',
+    recover: 'Restablecer contraseña', 'new-password': 'Guardar nueva contraseña'
+  };
+  const headings = {
+    login: 'Bienvenido a Ruta5', register: 'Crea tu cuenta', verify: 'Revisa tu correo',
+    recover: 'Recupera tu cuenta', 'new-password': 'Elige una nueva contraseña'
+  };
+  let fields = change ? '' : '<label class="field">Correo electrónico<input name="email" type="email" autocomplete="email" required' +
+    (verify ? ' readonly' : '') + '></label>';
+  if (verify) {
+    fields += '<label class="field">Código de verificación<input name="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required></label>';
+  } else if (!recovery) {
+    fields += '<label class="field">Contraseña<input name="password" type="password" autocomplete="' +
+      (requireNewPassword ? 'new-password" minlength="8' : 'current-password') + '" required></label>';
+    if (requireNewPassword) {
+      fields += '<label class="field">Confirmar contraseña<input name="confirm" type="password" autocomplete="new-password" required></label>';
+    }
+  }
+  const extra = verify
+    ? '<p>Abre el enlace del correo de confirmación o introduce el código que incluye.</p>'
+    : recovery ? '<p>Te enviaremos un enlace para elegir una nueva contraseña.</p>' : '';
+  const secondary = {
+    login: btn('¿Olvidaste tu contraseña?','recover','','link') + btn('Crear cuenta','register','','link'),
+    register: btn('Iniciar sesión','login','','link'),
+    verify: '<button type="submit" class="link" value="resend" formnovalidate>Reenviar correo</button>' +
+      btn('Iniciar sesión','login','','link'),
+    recover: btn('Volver a iniciar sesión','login','','link'),
+    'new-password': ''
+  };
+  sheet(titles[mode], '<form class="auth-preview" method="post" data-auth="' + mode + '">' +
+    '<div class="auth-heading"><img src="./assets/fuelgo-borderless.svg" alt="Ruta5"><h2>' + headings[mode] + '</h2></div>' +
+    extra + '<div class="auth-fields">' + fields + '</div><p data-auth-status role="status" hidden></p>' +
+    '<button class="primary full" type="submit">' + (recovery ? 'Enviar enlace' : titles[mode]) + '</button>' +
+    (secondary[mode] ? '<div class="auth-switch">' + secondary[mode] + '</div>' : '') + '</form>');
+  const field = modal.querySelector('[name="email"]');
+  if (field) field.value = email;
+  if (message) {
+    const status = modal.querySelector('[data-auth-status]');
+    status.hidden = false;
+    status.textContent = message;
+  }
 }
 
 function authError(error) {
@@ -110,7 +157,7 @@ function authError(error) {
     case 'email_not_confirmed': return 'Confirma tu correo electrónico antes de iniciar sesión.';
     case 'weak_password': return 'La contraseña no cumple los requisitos de seguridad.';
     case 'otp_expired': return 'El código o el enlace de confirmación no es válido o ha caducado.';
-    case 'over_email_send_rate_limit':
+    case 'over_email_send_rate_limit': return 'Se alcanzó el límite temporal de envíos de correo. Intenta más tarde.';
     case 'over_request_rate_limit': return 'Espera un momento antes de volver a intentarlo.';
     default: return 'El servicio de autenticación no está disponible. Intenta de nuevo.';
   }
@@ -136,14 +183,14 @@ app.addEventListener('submit', async event => {
   const mode = form.dataset.auth;
   if (!mode) return;
   event.preventDefault();
-  const submit = form.querySelector('[type="submit"]');
-  if (submit.disabled) return;
+  if (form.getAttribute('aria-busy') === 'true') return;
+  const buttons = form.querySelectorAll('[type="submit"]');
   const status = form.querySelector('[data-auth-status]');
-  const email = form.elements.email.value.trim();
+  const email = form.elements.email?.value.trim();
   const password = form.elements.password;
   const confirm = form.elements.confirm;
   status.hidden = false;
-  if (mode === 'register' && password.value !== confirm.value) {
+  if (confirm && password.value !== confirm.value) {
     status.textContent = 'Las contraseñas no coinciden.';
     confirm.focus();
     return;
@@ -153,13 +200,36 @@ app.addEventListener('submit', async event => {
     return;
   }
 
-  submit.disabled = true;
+  form.setAttribute('aria-busy','true');
+  buttons.forEach(button => { button.disabled = true; });
   status.textContent = 'Un momento…';
   try {
+    const redirectTo = new URL(location.pathname, location.origin).href;
+    if (event.submitter?.value === 'resend') {
+      const {error} = await auth.resend({type: 'signup', email, options: {emailRedirectTo: redirectTo}});
+      if (error) throw error;
+      status.textContent = 'Si tu cuenta está pendiente de confirmación, recibirás otro correo.';
+      return;
+    }
+    if (mode === 'recover') {
+      const {error} = await auth.resetPasswordForEmail(email, {redirectTo});
+      if (error) throw error;
+      status.textContent = 'Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña.';
+      return;
+    }
+    if (mode === 'new-password') {
+      const {error} = await auth.updateUser({password: password.value});
+      if (error) throw error;
+      recoveryPending = false;
+      pending = null;
+      go(4);
+      toast('Contraseña actualizada');
+      return;
+    }
+
     let result;
     if (mode === 'register') {
-      const redirect = new URL(location.pathname, location.origin);
-      result = await auth.signUp({email, password: password.value, options: {emailRedirectTo: redirect.href}});
+      result = await auth.signUp({email, password: password.value, options: {emailRedirectTo: redirectTo}});
     } else if (mode === 'verify') {
       result = await auth.verifyOtp({email, token: form.elements.token.value.trim(), type: 'email'});
     } else {
@@ -167,7 +237,7 @@ app.addEventListener('submit', async event => {
     }
     if (result.error) throw result.error;
     if (result.data.session?.user?.email_confirmed_at) {
-      signedIn = true;
+      applySession(result.data.session);
       if (form.isConnected) completeLogin();
       else if (!modal) render(true);
     } else if (form.isConnected && mode === 'register') {
@@ -176,27 +246,35 @@ app.addEventListener('submit', async event => {
       status.textContent = authError({code: 'email_not_confirmed'});
     }
   } catch (error) {
-    status.textContent = authError(error);
+    if (mode === 'login' && error.code === 'email_not_confirmed' && form.isConnected) {
+      authForm('verify', email, authError(error));
+    } else {
+      status.textContent = authError(error);
+    }
   } finally {
     if (password) password.value = '';
     if (confirm) confirm.value = '';
-    submit.disabled = false;
+    form.removeAttribute('aria-busy');
+    buttons.forEach(button => { button.disabled = false; });
   }
 });
 
-let signingOut = false;
+let signingOut = false, recoveryPending = false;
 async function logout(reset = false) {
   if (!auth || signingOut) return;
+  const account = activeAccount;
   signingOut = true;
   try {
     const {error} = await auth.signOut({scope: 'local'});
     if (error) throw error;
-    signedIn = false;
+    applySession(null);
+    recoveryPending = false;
     pending = null;
     closeSheet();
     if (reset) {
-      data = seed();
-      save();
+      if (account) {
+        try { localStorage.removeItem(demoStorageKey + ':' + account); } catch {}
+      }
       brand = filter = 'all';
       go(0);
       toast('Demostración restablecida');
@@ -213,7 +291,8 @@ async function logout(reset = false) {
 function historyPage(){const ev=data.events.filter(e=>offers.some(o=>o.id===e.id));const total=ev.reduce((n,e)=>n+(Number(e.saving)||0),0);return '<div class="stack"><h1>Historial</h1><div class="summary"><span>Ahorro acumulado</span><strong>'+money(total)+'</strong><p>'+ev.length+' movimientos</p></div><h2>Actividad reciente</h2>'+(ev.length?ev.slice().reverse().map(e=>{const o=offers.find(x=>x.id===e.id);return '<div class="card row">'+logo(o.b)+'<div class="grow"><h3>'+brands[o.b][0]+'</h3><p>'+dateText(e.date)+' · Uso simulado</p>'+status(o)+'</div><strong>'+money(e.saving)+'</strong></div>'}).join(''):'<div class="card empty">'+icons('clip')+'<h3>Aún no tienes movimientos</h3>'+btn('Explorar cupones','coupons')+'</div>')+'</div>'}
 function account(){
   const actions = signedIn
-    ? btn('Cerrar sesión','logout','','secondary full')
+    ? (recoveryPending ? btn('Elegir nueva contraseña','change-password','','primary full') : '') +
+      btn('Cerrar sesión','logout','','secondary full')
     : '<div class="auth-actions">' + btn('Iniciar sesión','login') +
       btn('Crear cuenta','register','','secondary') + '</div>';
   const claimed = offers.filter(o => state(o) === 'claimed').length;
@@ -228,6 +307,7 @@ function account(){
     icons('user') + '</div><h2>Bienvenido a Ruta5</h2>' + actions + '</div><div class="card">' +
     shortcuts + '</div><div class="card">' + row('heart','Invitar amigos','','invite') +
     row('bell','Notificaciones',signedIn ? (data.notifications ? 'Activadas en este dispositivo' : 'Desactivadas') : '','notifications') +
+    (signedIn ? row('shield','Cambiar contraseña','','change-password') : '') +
     row('shield','Privacidad y ajustes','','settings') + row('help','Ayuda y soporte','','help') +
     row('help','Acerca de Ruta5','','about-demo') + '</div></div>';
 }
@@ -243,13 +323,20 @@ app.addEventListener('click',e=>{if(e.target===modal){pending=null;closeSheet();
 if(k==='about-demo'){sheet('Acerca de Ruta5',"<strong>Vista previa de Ruta5 Colombia</strong><p>Interfaz de demostración. Los cupones, descuentos, importes y movimientos son ilustrativos y no son canjeables. Los logotipos se muestran como referencia y no implican afiliación, colaboración ni vinculación con las marcas. El registro y el inicio de sesión usan autenticación por correo electrónico. No se realizan pagos, escaneos ni transacciones reales.</p>"+btn('Cerrar','close'));return;}
 if(k==='wallet'){if(!signedIn){pending=null;authForm()}return;}
 if(!signedIn&&['my-coupons','notifications','settings','invite','claim','show-qr','use','confirm-use'].includes(k)){pending={k,id};authForm();return;}
-if(k==='close'){pending=null;closeSheet()}else if(k==='login'||k==='register'){authForm(k)}else if(k==='logout'){void logout()}else if(k==='scan-preview'&&signedIn){sheet('Escanear QR','<div class="scan-frame">'+icons('qr')+'</div><p>Cámara no disponible en esta vista.</p>'+btn('Cerrar','close'))}else if(k==='slide'){slide=Number(id);render(true)}else if(k==='coupons'){brand=filter='all';go(1)}else if(k==='history')go(3);else if(k==='account')go(4);else if(k==='account-qr')go(2);else if(k==='my-coupons'){brand='all';filter='claimed';go(1)}else if(k==='brand'){brand=id;filter='all';go(1)}else if(k==='filter-brand'||k==='filter-status'){if(k==='filter-brand')brand=id;else filter=id;const rails=[...app.querySelectorAll('.rail')].map(x=>x.scrollLeft);render(true);app.querySelectorAll('.rail').forEach((x,i)=>x.scrollLeft=rails[i]||0)}else if(k==='detail'&&o)showDetail(o);else if(k==='claim'&&o&&state(o)==='available'){data.states[id]='claimed';data.active=id;save();go(1);couponPreview(o);toast('Cupón obtenido')}else if(k==='show-qr'&&o&&state(o)==='claimed'){data.active=id;save();couponPreview(o)}else if(k==='use'&&o&&state(o)==='claimed'){usagePreview(o)}else if(k==='confirm-use'&&o&&state(o)==='claimed'){const raw=document.getElementById('use-base')?.value,base=Number(raw);if(!raw||!Number.isFinite(base)||base<=0||base<(o.min||0)||base>1000000){const err=document.getElementById('use-error');if(err)err.textContent='Ingresa una cantidad válida y respeta la compra mínima.';return}data.states[id]='used';data.events.push({id,date:new Date().toISOString(),saving:simulatedSaving(o,base)});data.active=null;save();go(3);toast('Uso simulado registrado')}else if(k==='stations'){sheet('Explora estaciones',''+Object.keys(brands).map(x=>'<div class="row">'+logo(x)+'<div class="grow"><h3>'+brands[x][0]+'</h3></div>'+btn('Cupones','brand',x,'secondary')+'</div>').join(''))}else if(k==='invite'){sheet('Invita a tus amigos','<p>Comparte Ruta5 con tus amigos.</p>'+btn('Copiar enlace','copy'))}else if(k==='copy'){const url=location.origin+'/cupones';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>toast('Enlace copiado')).catch(()=>sheet('Enlace de demo','<input class="field" readonly value="'+url+'">'));else sheet('Enlace de demo','<input readonly value="'+url+'">')}else if(k==='notifications'){sheet('Notificaciones','<div class="row"><div class="grow"><h3>Notificaciones de Ruta5</h3></div>'+btn(data.notifications===true?'Desactivar':'Activar','toggle-notifications','','secondary')+'</div>')}else if(k==='toggle-notifications'){data.notifications=data.notifications!==true;save();closeSheet();render(true);toast('Preferencia guardada')}else if(k==='settings'){sheet('Privacidad y ajustes','<p>Preferencias almacenadas en este dispositivo.</p>'+btn('Restablecer preferencias','reset','','secondary'))}else if(k==='reset'){void logout(true)}else if(k==='help'){sheet('Ayuda y soporte','<p>Explora cupones, obtén uno de ejemplo, muestra su QR ilustrativo y simula el uso para ver el historial.</p>'+btn('Entendido','close'))}else if(k==='calc'){sheet('Calculadora de combustible','<label class="field">Distancia (km)<input id="km" type="number" min="0" value="100"></label><label class="field">Consumo (L/100 km)<input id="liters" type="number" min="0" value="8"></label><label class="field">Precio de ejemplo (COP/L)<input id="price" type="number" min="0" value="24"></label>'+btn('Calcular','calculate')+'<p id="result" role="status"></p>')}else if(k==='calculate'){const vals=['km','liters','price'].map(x=>document.getElementById(x).value);const nums=vals.map(Number);document.getElementById('result').textContent=vals.every(x=>x.trim()!=='')&&nums.every(x=>Number.isFinite(x)&&x>=0)?'Costo estimado: '+money(Math.round(nums[0]*nums[1]*nums[2]/100)):'Introduce valores válidos.'}});
+if(k==='close'){pending=null;closeSheet()}else if(k==='login'||k==='register'||k==='recover'){authForm(k,modal?.querySelector('[name="email"]')?.value.trim())}else if(k==='change-password'&&signedIn){authForm('new-password')}else if(k==='logout'){void logout()}else if(k==='scan-preview'&&signedIn){sheet('Escanear QR','<div class="scan-frame">'+icons('qr')+'</div><p>Cámara no disponible en esta vista.</p>'+btn('Cerrar','close'))}else if(k==='slide'){slide=Number(id);render(true)}else if(k==='coupons'){brand=filter='all';go(1)}else if(k==='history')go(3);else if(k==='account')go(4);else if(k==='account-qr')go(2);else if(k==='my-coupons'){brand='all';filter='claimed';go(1)}else if(k==='brand'){brand=id;filter='all';go(1)}else if(k==='filter-brand'||k==='filter-status'){if(k==='filter-brand')brand=id;else filter=id;const rails=[...app.querySelectorAll('.rail')].map(x=>x.scrollLeft);render(true);app.querySelectorAll('.rail').forEach((x,i)=>x.scrollLeft=rails[i]||0)}else if(k==='detail'&&o)showDetail(o);else if(k==='claim'&&o&&state(o)==='available'){data.states[id]='claimed';data.active=id;save();go(1);couponPreview(o);toast('Cupón obtenido')}else if(k==='show-qr'&&o&&state(o)==='claimed'){data.active=id;save();couponPreview(o)}else if(k==='use'&&o&&state(o)==='claimed'){usagePreview(o)}else if(k==='confirm-use'&&o&&state(o)==='claimed'){const raw=document.getElementById('use-base')?.value,base=Number(raw);if(!raw||!Number.isFinite(base)||base<=0||base<(o.min||0)||base>1000000){const err=document.getElementById('use-error');if(err)err.textContent='Ingresa una cantidad válida y respeta la compra mínima.';return}data.states[id]='used';data.events.push({id,date:new Date().toISOString(),saving:simulatedSaving(o,base)});data.active=null;save();go(3);toast('Uso simulado registrado')}else if(k==='stations'){sheet('Explora estaciones',''+Object.keys(brands).map(x=>'<div class="row">'+logo(x)+'<div class="grow"><h3>'+brands[x][0]+'</h3></div>'+btn('Cupones','brand',x,'secondary')+'</div>').join(''))}else if(k==='invite'){sheet('Invita a tus amigos','<p>Comparte Ruta5 con tus amigos.</p>'+btn('Copiar enlace','copy'))}else if(k==='copy'){const url=location.origin+'/cupones';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>toast('Enlace copiado')).catch(()=>sheet('Enlace de demo','<input class="field" readonly value="'+url+'">'));else sheet('Enlace de demo','<input readonly value="'+url+'">')}else if(k==='notifications'){sheet('Notificaciones','<div class="row"><div class="grow"><h3>Notificaciones de Ruta5</h3></div>'+btn(data.notifications===true?'Desactivar':'Activar','toggle-notifications','','secondary')+'</div>')}else if(k==='toggle-notifications'){data.notifications=data.notifications!==true;save();closeSheet();render(true);toast('Preferencia guardada')}else if(k==='settings'){sheet('Privacidad y ajustes','<p>Preferencias almacenadas en este dispositivo.</p>'+btn('Restablecer preferencias','reset','','secondary'))}else if(k==='reset'){void logout(true)}else if(k==='help'){sheet('Ayuda y soporte','<p>Explora cupones, obtén uno de ejemplo, muestra su QR ilustrativo y simula el uso para ver el historial.</p>'+btn('Entendido','close'))}else if(k==='calc'){sheet('Calculadora de combustible','<label class="field">Distancia (km)<input id="km" type="number" min="0" value="100"></label><label class="field">Consumo (L/100 km)<input id="liters" type="number" min="0" value="8"></label><label class="field">Precio de ejemplo (COP/L)<input id="price" type="number" min="0" value="24"></label>'+btn('Calcular','calculate')+'<p id="result" role="status"></p>')}else if(k==='calculate'){const vals=['km','liters','price'].map(x=>document.getElementById(x).value);const nums=vals.map(Number);document.getElementById('result').textContent=vals.every(x=>x.trim()!=='')&&nums.every(x=>Number.isFinite(x)&&x>=0)?'Costo estimado: '+money(Math.round(nums[0]*nums[1]*nums[2]/100)):'Introduce valores válidos.'}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){pending=null;closeSheet()}});window.addEventListener('popstate',()=>go(route(),false));window.addEventListener('hashchange',()=>{if(route()!==current)go(route(),false)});let touchX=0,touchY=0;app.addEventListener('touchstart',e=>{if(e.target.closest('.hero')){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY}else touchX=NaN},{passive:true});app.addEventListener('touchend',e=>{if(current===0&&Number.isFinite(touchX)){const dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)){slide=(slide+(dx<0?1:2))%3;render(true)}}touchX=NaN},{passive:true});go(route(),false);
-auth?.onAuthStateChange((_event, session) => {
-  const active = Boolean(session?.user?.email_confirmed_at);
-  if (signedIn === active) return;
-  signedIn = active;
-  if (signingOut || modal?.querySelector('[data-auth]')?.querySelector('[type="submit"]').disabled) return;
+auth?.onAuthStateChange((event, session) => {
+  const changed = applySession(session);
+  if (event === 'PASSWORD_RECOVERY' && signedIn) {
+    recoveryPending = true;
+    pending = null;
+    go(4, false);
+    authForm('new-password');
+    return;
+  }
+  if (!signedIn) recoveryPending = false;
+  if (!changed || signingOut || modal?.querySelector('[data-auth][aria-busy="true"]')) return;
+  pending = null;
   closeSheet();
   render(true);
 });
