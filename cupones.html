@@ -165,9 +165,7 @@ function back(button) {
   go(0, false);
 }
 const dateText=d=>new Intl.DateTimeFormat('es-CO',{day:'numeric',month:'short',year:'numeric'}).format(new Date(d));
-const validityDays=o=>state(o)==='expired'?-7:o.kind==='limited'?3:30;
-const expiry=o=>{const d=new Date();d.setDate(d.getDate()+validityDays(o));return dateText(d)};
-function offerCard(o){const st=state(o);return '<article class="card ticket-card ticket-'+o.kind+'"><div class="ticket-head"><span class="ticket-brand">'+logo(o.b)+'<strong>'+brands[o.b][0]+'</strong></span>'+status(o)+'</div><div class="ticket-main"><span class="type-tag">'+o.label+'</span><div class="ticket-number">'+o.headline+' <small>'+o.unit+'</small></div><h3>'+o.copy+'</h3><p>Válido hasta '+expiry(o)+'</p></div><div class="ticket-actions">'+btn('Ver detalles','detail',o.id,'secondary')+(st==='available'?btn('Obtener cupón','claim',o.id):st==='claimed'?btn('Ver QR','show-qr',o.id):'<button class="secondary" disabled>'+names[st]+'</button>')+'</div></article>'}
+function offerCard(o){const st=state(o);return '<article class="card ticket-card ticket-'+o.kind+'"><div class="ticket-head"><span class="ticket-brand">'+logo(o.b)+'<strong>'+brands[o.b][0]+'</strong></span>'+status(o)+'</div><div class="ticket-main"><span class="type-tag">'+o.label+'</span><div class="ticket-number">'+o.headline+' <small>'+o.unit+'</small></div><h3>'+o.copy+'</h3></div><div class="ticket-actions">'+btn('Ver detalles','detail',o.id,'secondary')+(st==='available'?btn('Obtener cupón','claim',o.id):st==='claimed'?btn('Ver QR','show-qr',o.id):'<button class="secondary" disabled>'+names[st]+'</button>')+'</div></article>'}
 function home(){const banners=[['Ahorra en combustible','Explora los cupones disponibles.','Ver cupones','coupons'],['Comparte Ruta5','Invita a tus amigos a explorar la app.','Invitar amigos','invite'],['Tu ahorro en un lugar','Consulta tus movimientos.','Ver historial','history']];const b=banners[slide];return '<div class="stack"><div><h1>¡Hola, conductor!</h1><p class="sub">Tu próximo viaje empieza aquí.</p></div><div class="hero"><small>RUTA5 COLOMBIA</small><strong>'+b[0]+'</strong><p>'+b[1]+'</p>'+btn(b[2],b[3],'','primary gold')+'</div><div class="dots">'+banners.map((_,i)=>'<button aria-label="Actividad '+(i+1)+'" aria-current="'+(i===slide)+'" data-action="slide" data-id="'+i+'"></button>').join('')+'</div><div class="quick">'+[['tkt','Cupones','coupons'],['pin','Estaciones','stations'],['car','Calculadora','calc']].map(x=>'<button data-action="'+x[2]+'">'+icons(x[0])+x[1]+'</button>').join('')+'</div><div class="section"><h2>Explora por marca</h2><button class="link" data-action="stations">Ver todas ›</button></div><div class="rail">'+Object.keys(brands).map(b=>'<button class="logo-tile" data-action="brand" data-id="'+b+'">'+logo(b)+brands[b][0]+'</button>').join('')+'</div><div class="section"><h2>Cupones recomendados</h2><button class="link" data-action="coupons">Ver todos ›</button></div>'+offers.filter(o=>state(o)==='available').slice(0,2).map(offerCard).join('')+'</div>'}
 function catalogCard(o) {
   const st = state(o);
@@ -193,7 +191,7 @@ function catalogResults() {
     (!term || searchable([brands[o.b][0], o.label, o.copy, o.unit].join(' ')).includes(term))
   );
   if (couponOrder === 'brand') matches.sort((a,b)=>brands[a.b][0].localeCompare(brands[b.b][0],'es-CO'));
-  if (couponOrder === 'expiry') matches.sort((a,b)=>validityDays(a)-validityDays(b));
+  if (couponOrder === 'type') matches.sort((a,b)=>a.label.localeCompare(b.label,'es-CO'));
   const count = matches.length + (matches.length === 1 ? ' cupón' : ' cupones');
   const groups = [
     ['Selección Colombia', matches.filter(o => !o.id.startsWith('REF-'))],
@@ -219,7 +217,7 @@ function coupons() {
     '<details class="catalog-options"' + (filtersOpen ? ' open' : '') + '><summary>Filtros y orden</summary><div class="catalog-filters">' + couponSelect('Marca','brand',[['all','Todas'],...Object.entries(brands).map(([key,value])=>[key,value[0]])],brand) +
     couponSelect('Tipo','kind',[['all','Todos'],...kinds],couponKind) +
     couponSelect('Estado','status',[['all','Todos'],...Object.entries(names)],filter) +
-    couponSelect('Ordenar','order',[['featured','Recomendados'],['expiry','Por vigencia'],['brand','Por marca']],couponOrder) +
+    couponSelect('Ordenar','order',[['featured','Recomendados'],['type','Por tipo'],['brand','Por marca']],couponOrder) +
     '</div></details><button class="chip catalog-favorites" type="button" data-action="filter-favorites" aria-pressed="' + favoritesOnly + '">' +
     icons('heart') + 'Favoritos</button></div><div class="stack" id="coupon-results">' + catalogResults() + '</div></div>';
 }
@@ -465,13 +463,10 @@ function toast(t){app.querySelector('.toast')?.remove();const el=document.create
 function showDetail(o) {
   const st = state(o);
   const minimum = o.min ? '<div><dt>Compra mínima</dt><dd>' + money(o.min) + '</dd></div>' : '';
-  const example = o.kind === 'liter' ? '10 litros' : money(Math.max(o.min || 0, 50000));
-  const saving = money(simulatedSaving(o, o.kind === 'liter' ? 10 : Math.max(o.min || 0, 50000)));
   sheet(brands[o.b][0], '<div class="row coupon-detail-value">' + logo(o.b) +
     '<div><h2>' + o.headline + ' ' + o.unit + '</h2>' + (st === 'available' ? '' : status(o)) + '</div></div>' +
     '<p>' + o.copy + '.</p><dl class="coupon-terms"><div><dt>Tipo de beneficio</dt><dd>' + o.label + '</dd></div>' + minimum +
-    '<div><dt>Vigencia de ejemplo</dt><dd>' + expiry(o) + '</dd></div>' +
-    '<div><dt>Ahorro simulado con ' + example + '</dt><dd>' + saving + '</dd></div></dl>' +
+    '</dl>' +
     '<p class="small-note">Ejemplo no válido para canje.</p>' +
     (st === 'available' ? btn('Obtener cupón','claim',o.id,'primary full') : st === 'claimed' ? btn('Ver QR','show-qr',o.id,'primary full') : ''));
 }
