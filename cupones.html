@@ -6,7 +6,7 @@
 .catalog-filters,.coupon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .catalog-favorites{justify-self:start;display:flex;align-items:center;gap:5px}
 .catalog-favorites .ico,.favorite .ico{width:17px;height:17px}
-.catalog-count{font-size:12px;font-weight:700}
+.catalog-section-title{font-size:16px}.catalog-count{font-size:12px;font-weight:700}
 .catalog-card{display:flex;min-width:0;flex-direction:column;background:var(--ticket-soft);border-top:3px solid var(--ticket-tone)}
 .catalog-card-top{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:4px 8px 0}
 .catalog-card-top .logo{width:49px;height:34px}
@@ -58,14 +58,24 @@ const brands={
   biomax:['Biomax','assets/brand-logos/colombia/biomax.jpg'],
   texaco:['Texaco','assets/brand-logos/colombia/texaco.svg'],
   petromil:['Petromil','assets/brand-logos/colombia/petromil.png'],
-  zeuss:['Zeuss','assets/brand-logos/colombia/zeuss.png']
+  zeuss:['Zeuss','assets/brand-logos/colombia/zeuss.png'],
+  shell:['Shell','shell-new.png'],
+  mobil:['Mobil','mobil.webp'],
+  repsol:['Repsol','repsol.webp'],
+  bp:['bp','assets/brand-logos/reference/bp.webp'],
+  g500:['G500','g500.webp'],
+  oxxogas:['OXXO GAS','oxxo-gas.webp'],
+  pemex:['Pemex','assets/brand-logos/reference/pemex.svg'],
+  esso:['Esso','assets/brand-logos/esso.svg'],
+  petrobras:['Petrobras','assets/brand-logos/petrobras.svg'],
+  puma:['Puma Energy','assets/brand-logos/puma.svg']
 };
 const wallets=[['BBVA','bbva'],['Banorte','banorte'],['Banamex','banamex'],['Santander','santander'],['Mercado Pago','mercado-pago'],['Spin by OXXO','spin'],['Banco Azteca','banco-azteca'],['Nu','nu']];
 const offers=[
 {id:'CO-T50',b:'terpel',kind:'fixed',value:50,min:350,label:'Compra mínima',headline:'50',unit:'COP de descuento',copy:'Ahorra 50 COP en compras desde 350 COP'},
 {id:'CO-P20',b:'primax',kind:'percent',value:20,label:'Descuento directo',headline:'20%',unit:'de descuento',copy:'20% de descuento en gasolina'},
 {id:'CO-B02',b:'biomax',kind:'liter',value:2,label:'Ahorro por litro',headline:'2',unit:'COP por litro',copy:'2 COP de descuento por litro'},
-{id:'CO-TX30',b:'texaco',kind:'first',value:30,label:'Primera carga',headline:'30%',unit:'de descuento',copy:'30% de descuento en tu primera carga'},
+{id:'CO-TX30',b:'texaco',kind:'first',value:30,label:'Primer abastecimiento',headline:'30%',unit:'de descuento',copy:'30% de descuento al tanquear por primera vez'},
 {id:'CO-PM80',b:'petromil',kind:'cashback',value:80,min:500,label:'Cashback',headline:'80',unit:'COP de cashback',copy:'Recibe 80 COP de cashback al cargar 500 COP'},
 {id:'CO-Z15',b:'zeuss',kind:'limited',value:15,label:'Por tiempo limitado',headline:'15%',unit:'de descuento',copy:'15% de descuento por tiempo limitado'},
 {id:'CO-TL300',b:'terpel',kind:'liter',value:300,label:'Ahorro por litro',headline:'300',unit:'COP por litro',copy:'Ejemplo de ahorro por litro de gasolina corriente'},
@@ -73,7 +83,17 @@ const offers=[
 {id:'CO-BF5000',b:'biomax',kind:'fixed',value:5000,min:50000,label:'Compra mínima',headline:'5.000',unit:'COP de descuento',copy:'Ejemplo de ahorro de 5.000 COP en compras desde 50.000 COP'},
 {id:'CO-TXC4000',b:'texaco',kind:'cashback',value:4000,min:60000,label:'Cashback',headline:'4.000',unit:'COP de cashback',copy:'Ejemplo de devolución al cargar desde 60.000 COP'},
 {id:'CO-PMP12',b:'petromil',kind:'percent',value:12,label:'Descuento directo',headline:'12%',unit:'de descuento',copy:'Ejemplo de descuento sobre una carga de gasolina corriente'},
-{id:'CO-ZF18',b:'zeuss',kind:'first',value:18,label:'Primera carga',headline:'18%',unit:'de descuento',copy:'Ejemplo de descuento para una primera carga'}
+{id:'CO-ZF18',b:'zeuss',kind:'first',value:18,label:'Primer abastecimiento',headline:'18%',unit:'de descuento',copy:'Ejemplo de descuento al tanquear por primera vez'},
+{id:'REF-SHELL',b:'shell',kind:'percent',value:10,label:'Descuento directo',headline:'10%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-MOBIL',b:'mobil',kind:'percent',value:12,label:'Descuento directo',headline:'12%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-REPSOL',b:'repsol',kind:'percent',value:15,label:'Descuento directo',headline:'15%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-BP',b:'bp',kind:'percent',value:8,label:'Descuento directo',headline:'8%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-G500',b:'g500',kind:'percent',value:11,label:'Descuento directo',headline:'11%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-OXXOGAS',b:'oxxogas',kind:'percent',value:14,label:'Descuento directo',headline:'14%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-PEMEX',b:'pemex',kind:'percent',value:9,label:'Descuento directo',headline:'9%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-ESSO',b:'esso',kind:'percent',value:13,label:'Descuento directo',headline:'13%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-PETROBRAS',b:'petrobras',kind:'percent',value:16,label:'Descuento directo',headline:'16%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'},
+{id:'REF-PUMA',b:'puma',kind:'percent',value:7,label:'Descuento directo',headline:'7%',unit:'de descuento',copy:'Ejemplo de descuento en una carga de combustible'}
 ];
 const names={available:'Disponible',claimed:'Obtenido',used:'Utilizado',expired:'Vencido'};
 const seed=()=>({states:{},events:[],active:null,notifications:null,favorites:[]});
@@ -155,8 +175,8 @@ function catalogCard(o) {
   return '<article class="card ticket-card ticket-' + o.kind + ' catalog-card"><div class="catalog-card-top">' +
     logo(o.b) + '<button type="button" class="favorite" data-action="favorite" data-id="' + o.id +
     '" aria-label="Favorito: ' + brands[o.b][0] + ', ' + o.headline + ' ' + o.unit + '" aria-pressed="' + saved + '">' + icons('heart') + '</button></div>' +
-    '<div class="catalog-card-body"><strong>' + brands[o.b][0] + '</strong><small>' + o.label + '</small>' +
-    '<div class="ticket-number">' + o.headline + '</div><span>' + o.unit + '</span>' +
+    '<div class="catalog-card-body"><strong translate="no">' + brands[o.b][0] + '</strong><small>' + o.label + '</small>' +
+    '<div class="ticket-number">' + o.headline + '</div><span>' + o.unit.replace('COP','pesos colombianos') + '</span>' +
     (st === 'available' ? '' : status(o)) + '</div><div class="catalog-card-action">' +
     (st === 'claimed' ? btn('Ver QR','show-qr',o.id,'secondary full') : btn('Ver detalles','detail',o.id,'secondary full')) +
     '</div></article>';
@@ -175,9 +195,15 @@ function catalogResults() {
   if (couponOrder === 'brand') matches.sort((a,b)=>brands[a.b][0].localeCompare(brands[b.b][0],'es-CO'));
   if (couponOrder === 'expiry') matches.sort((a,b)=>validityDays(a)-validityDays(b));
   const count = matches.length + (matches.length === 1 ? ' cupón' : ' cupones');
+  const groups = [
+    ['Selección Colombia', matches.filter(o => !o.id.startsWith('REF-'))],
+    ['Más marcas de referencia', matches.filter(o => o.id.startsWith('REF-'))]
+  ];
   return '<p class="catalog-count" role="status">' + count + '</p>' +
-    (matches.length ? '<div class="coupon-grid">' + matches.map(catalogCard).join('') + '</div>' :
-      '<div class="card empty"><h2>Sin resultados</h2><p>Cambia la búsqueda o los filtros.</p>' + btn('Limpiar filtros','clear-coupons') + '</div>');
+    (matches.length ? groups.filter(([,items])=>items.length).map(([title,items])=>
+      '<section class="stack"><h2 class="catalog-section-title">' + title + '</h2><div class="coupon-grid">' +
+      items.map(catalogCard).join('') + '</div></section>'
+    ).join('') : '<div class="card empty"><h2>Sin resultados</h2><p>Cambia la búsqueda o los filtros.</p>' + btn('Limpiar filtros','clear-coupons') + '</div>');
 }
 
 function couponSelect(label, name, values, selected) {
@@ -188,7 +214,7 @@ function couponSelect(label, name, values, selected) {
 
 function coupons() {
   const kinds = [...new Map(offers.map(o=>[o.kind,o.label]))];
-  return '<div class="stack"><div><h1>Cupones</h1><p class="sub">Ejemplos para estaciones en Colombia. No válidos para canje.</p></div>' +
+  return '<div class="stack"><div><h1>Cupones</h1><p class="sub">Ejemplos para marcas de Colombia y del catálogo de referencia. No válidos para canje.</p></div>' +
     '<div class="catalog-controls"><label class="catalog-search">Buscar<input type="search" data-coupon-control="query" placeholder="Marca o tipo de cupón"></label>' +
     '<details class="catalog-options"' + (filtersOpen ? ' open' : '') + '><summary>Filtros y orden</summary><div class="catalog-filters">' + couponSelect('Marca','brand',[['all','Todas'],...Object.entries(brands).map(([key,value])=>[key,value[0]])],brand) +
     couponSelect('Tipo','kind',[['all','Todos'],...kinds],couponKind) +
@@ -504,7 +530,7 @@ if (k === 'favorite' && o) {
   return;
 }
 if (k === 'clear-coupons') { resetCouponFilters(); render(true); return; }
-if(k==='close'){pending=null;closeSheet()}else if(k==='login'||k==='register'||k==='recover'){authForm(k,modal?.querySelector('[name="email"]')?.value.trim())}else if(k==='change-password'&&signedIn){authForm('new-password')}else if(k==='logout'){void logout()}else if(k==='scan-preview'&&signedIn){sheet('Escanear QR','<div class="scan-frame">'+icons('qr')+'</div><p>Cámara no disponible en esta vista.</p>'+btn('Cerrar','close'))}else if(k==='slide'){slide=Number(id);render(true)}else if(k==='coupons'){resetCouponFilters();go(1)}else if(k==='history')go(3);else if(k==='account')go(4);else if(k==='account-qr')go(2);else if(k==='my-coupons'){resetCouponFilters();filter='claimed';go(1)}else if(k==='brand'){resetCouponFilters();brand=id;go(1)}else if(k==='detail'&&o)showDetail(o);else if(k==='claim'&&o&&state(o)==='available'){data.states[id]='claimed';data.active=id;save();go(1);couponPreview(o);toast('Cupón obtenido')}else if(k==='show-qr'&&o&&state(o)==='claimed'){data.active=id;save();couponPreview(o)}else if(k==='use'&&o&&state(o)==='claimed'){usagePreview(o)}else if(k==='confirm-use'&&o&&state(o)==='claimed'){const raw=document.getElementById('use-base')?.value,base=Number(raw);if(!raw||!Number.isFinite(base)||base<=0||base<(o.min||0)||base>1000000){const err=document.getElementById('use-error');if(err)err.textContent='Ingresa una cantidad válida y respeta la compra mínima.';return}data.states[id]='used';data.events.push({id,date:new Date().toISOString(),saving:simulatedSaving(o,base)});data.active=null;save();go(3);toast('Uso simulado registrado')}else if(k==='stations'){sheet('Explora estaciones',''+Object.keys(brands).map(x=>'<div class="row">'+logo(x)+'<div class="grow"><h3>'+brands[x][0]+'</h3></div>'+btn('Cupones','brand',x,'secondary')+'</div>').join(''))}else if(k==='invite'){sheet('Invita a tus amigos','<p>Comparte Ruta5 con tus amigos.</p>'+btn('Copiar enlace','copy'))}else if(k==='copy'){const url=location.origin+'/cupones';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>toast('Enlace copiado')).catch(()=>sheet('Enlace de demo','<input class="field" readonly value="'+url+'">'));else sheet('Enlace de demo','<input readonly value="'+url+'">')}else if(k==='notifications'){sheet('Notificaciones','<div class="row"><div class="grow"><h3>Notificaciones de Ruta5</h3></div>'+btn(data.notifications===true?'Desactivar':'Activar','toggle-notifications','','secondary')+'</div>')}else if(k==='toggle-notifications'){data.notifications=data.notifications!==true;save();closeSheet();render(true);toast('Preferencia guardada')}else if(k==='settings'){sheet('Privacidad y ajustes','<p>Preferencias almacenadas en este dispositivo.</p>'+btn('Restablecer preferencias','reset','','secondary'))}else if(k==='reset'){void logout(true)}else if(k==='calc'){sheet('Calculadora de combustible','<label class="field">Distancia (km)<input id="km" type="number" min="0" value="100"></label><label class="field">Consumo (L/100 km)<input id="liters" type="number" min="0" value="8"></label><label class="field">Precio de ejemplo (COP/L)<input id="price" type="number" min="0" value="24"></label>'+btn('Calcular','calculate')+'<p id="result" role="status"></p>')}else if(k==='calculate'){const vals=['km','liters','price'].map(x=>document.getElementById(x).value);const nums=vals.map(Number);document.getElementById('result').textContent=vals.every(x=>x.trim()!=='')&&nums.every(x=>Number.isFinite(x)&&x>=0)?'Costo estimado: '+money(Math.round(nums[0]*nums[1]*nums[2]/100)):'Introduce valores válidos.'}});
+if(k==='close'){pending=null;closeSheet()}else if(k==='login'||k==='register'||k==='recover'){authForm(k,modal?.querySelector('[name="email"]')?.value.trim())}else if(k==='change-password'&&signedIn){authForm('new-password')}else if(k==='logout'){void logout()}else if(k==='scan-preview'&&signedIn){sheet('Escanear QR','<div class="scan-frame">'+icons('qr')+'</div><p>Cámara no disponible en esta vista.</p>'+btn('Cerrar','close'))}else if(k==='slide'){slide=Number(id);render(true)}else if(k==='coupons'){resetCouponFilters();go(1)}else if(k==='history')go(3);else if(k==='account')go(4);else if(k==='account-qr')go(2);else if(k==='my-coupons'){resetCouponFilters();filter='claimed';go(1)}else if(k==='brand'){resetCouponFilters();brand=id;go(1)}else if(k==='detail'&&o)showDetail(o);else if(k==='claim'&&o&&state(o)==='available'){data.states[id]='claimed';data.active=id;save();go(1);couponPreview(o);toast('Cupón obtenido')}else if(k==='show-qr'&&o&&state(o)==='claimed'){data.active=id;save();couponPreview(o)}else if(k==='use'&&o&&state(o)==='claimed'){usagePreview(o)}else if(k==='confirm-use'&&o&&state(o)==='claimed'){const raw=document.getElementById('use-base')?.value,base=Number(raw);if(!raw||!Number.isFinite(base)||base<=0||base<(o.min||0)||base>1000000){const err=document.getElementById('use-error');if(err)err.textContent='Ingresa una cantidad válida y respeta la compra mínima.';return}data.states[id]='used';data.events.push({id,date:new Date().toISOString(),saving:simulatedSaving(o,base)});data.active=null;save();go(3);toast('Uso simulado registrado')}else if(k==='stations'){sheet('Marcas de referencia',''+Object.keys(brands).map(x=>'<div class="row">'+logo(x)+'<div class="grow"><h3>'+brands[x][0]+'</h3></div>'+btn('Cupones','brand',x,'secondary')+'</div>').join(''))}else if(k==='invite'){sheet('Invita a tus amigos','<p>Comparte Ruta5 con tus amigos.</p>'+btn('Copiar enlace','copy'))}else if(k==='copy'){const url=location.origin+'/cupones';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>toast('Enlace copiado')).catch(()=>sheet('Enlace de demo','<input class="field" readonly value="'+url+'">'));else sheet('Enlace de demo','<input readonly value="'+url+'">')}else if(k==='notifications'){sheet('Notificaciones','<div class="row"><div class="grow"><h3>Notificaciones de Ruta5</h3></div>'+btn(data.notifications===true?'Desactivar':'Activar','toggle-notifications','','secondary')+'</div>')}else if(k==='toggle-notifications'){data.notifications=data.notifications!==true;save();closeSheet();render(true);toast('Preferencia guardada')}else if(k==='settings'){sheet('Privacidad y ajustes','<p>Preferencias almacenadas en este dispositivo.</p>'+btn('Restablecer preferencias','reset','','secondary'))}else if(k==='reset'){void logout(true)}else if(k==='calc'){sheet('Calculadora de combustible','<label class="field">Distancia (km)<input id="km" type="number" min="0" value="100"></label><label class="field">Consumo (L/100 km)<input id="liters" type="number" min="0" value="8"></label><label class="field">Precio de ejemplo (COP/L)<input id="price" type="number" min="0" value="24"></label>'+btn('Calcular','calculate')+'<p id="result" role="status"></p>')}else if(k==='calculate'){const vals=['km','liters','price'].map(x=>document.getElementById(x).value);const nums=vals.map(Number);document.getElementById('result').textContent=vals.every(x=>x.trim()!=='')&&nums.every(x=>Number.isFinite(x)&&x>=0)?'Costo estimado: '+money(Math.round(nums[0]*nums[1]*nums[2]/100)):'Introduce valores válidos.'}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){pending=null;closeSheet()}});window.addEventListener('popstate',()=>go(route(),false));window.addEventListener('hashchange',()=>{if(route()!==current)go(route(),false)});let touchX=0,touchY=0;app.addEventListener('touchstart',e=>{if(e.target.closest('.hero')){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY}else touchX=NaN},{passive:true});app.addEventListener('touchend',e=>{if(current===0&&Number.isFinite(touchX)){const dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)){slide=(slide+(dx<0?1:2))%3;render(true)}}touchX=NaN},{passive:true});go(route(),false);
 auth?.onAuthStateChange((event, session) => {
   const changed = applySession(session);
