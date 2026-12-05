@@ -20,6 +20,17 @@
 .coupon-terms{display:grid;gap:8px;margin:0}
 .coupon-terms div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
 .coupon-terms dd{margin:0;text-align:right;font-weight:700}
+
+.fuel-tools h2{font-size:17px}
+.fuel-tools .menu-row .ico:first-child{color:var(--green)}
+.fuel-links{display:flex;flex-wrap:wrap;gap:10px 16px}
+.fuel-tools .fuel-links{margin-top:10px}
+.fuel-source{color:var(--green);font-size:13px;font-weight:700;text-underline-offset:3px;line-height:1.6}
+.fuel-city select{width:100%;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);font:inherit}
+.fuel-price-list{display:grid;gap:8px;margin:0}
+.fuel-price{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:10px 12px;border-radius:10px;background:var(--bg)}
+.fuel-price dd{margin:0}
+.fuel-price strong{font-size:19px}
 </style></head><body><div class="preview-shell"><div id="app"></div></div><svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
 <symbol id="i-tkt" viewBox="0 0 24 24"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4V7Z"/><path d="M10 10l4 6"/></symbol>
@@ -169,7 +180,62 @@ const couponAmount=o=>o.headline+(o.unit.startsWith('COP ') ? ' <span class="cou
 const couponUnit=o=>o.unit.replace(/^COP /,'');
 const couponValue=o=>couponAmount(o)+' '+couponUnit(o);
 function offerCard(o){const st=state(o);return '<article class="card ticket-card ticket-'+o.kind+'"><div class="ticket-head"><span class="ticket-brand">'+logo(o.b)+'<strong>'+brands[o.b][0]+'</strong></span>'+status(o)+'</div><div class="ticket-main"><span class="type-tag">'+o.label+'</span><div class="ticket-number">'+couponAmount(o)+' <small>'+couponUnit(o)+'</small></div><h3>'+o.copy+'</h3></div><div class="ticket-actions">'+btn('Ver detalles','detail',o.id,'secondary')+(st==='available'?btn('Obtener cupón','claim',o.id):st==='claimed'?btn('Ver QR','show-qr',o.id):'<button class="secondary" disabled>'+names[st]+'</button>')+'</div></article>'}
-function home(){const banners=[['Ahorra en combustible','Explora los cupones disponibles.','Ver cupones','coupons'],['Comparte Ruta5','Invita a tus amigos a explorar la app.','Invitar amigos','invite'],['Tu ahorro en un lugar','Consulta tus movimientos.','Ver historial','history']];const b=banners[slide];return '<div class="stack"><div><h1>¡Hola, conductor!</h1><p class="sub">Tu próximo viaje empieza aquí.</p></div><div class="hero"><small>RUTA5 COLOMBIA</small><strong>'+b[0]+'</strong><p>'+b[1]+'</p>'+btn(b[2],b[3],'','primary gold')+'</div><div class="dots">'+banners.map((_,i)=>'<button aria-label="Actividad '+(i+1)+'" aria-current="'+(i===slide)+'" data-action="slide" data-id="'+i+'"></button>').join('')+'</div><div class="quick">'+[['tkt','Cupones','coupons'],['pin','Estaciones','stations'],['car','Calculadora','calc']].map(x=>'<button data-action="'+x[2]+'">'+icons(x[0])+x[1]+'</button>').join('')+'</div><div class="section"><h2>Explora por marca</h2><button class="link" data-action="stations">Ver todas ›</button></div><div class="rail">'+Object.keys(brands).map(b=>'<button class="logo-tile" data-action="brand" data-id="'+b+'">'+logo(b)+brands[b][0]+'</button>').join('')+'</div><div class="section"><h2>Cupones recomendados</h2><button class="link" data-action="coupons">Ver todos ›</button></div>'+offers.filter(o=>state(o)==='available').slice(0,2).map(offerCard).join('')+'</div>'}
+const fuelPriceSources = {
+  current: 'https://gestornormativo.creg.gov.co/gestor/entorno/docs/originales/Circular_CREG_381_2026/Circular_CREG_381_2026.pdf#page=3',
+  updates: 'https://creg.gov.co/publicaciones/15565/precios-de-combustibles-liquidos/',
+  stations: 'https://www.sicom.gov.co/index.php/consulta-de-precios',
+  history: 'https://www.upme.gov.co/simec/hidrocarburos/combustibles-liquidos/informacion-de-precios-mensuales-en-estaciones-de-servicio/'
+};
+
+// CREG Circular 381 de 2026, página 3. Valores en COP por galón.
+const fuelPrices = {
+  'Bogotá': [16331,11616],
+  'Barranquilla': [15964,11291],
+  'Bucaramanga': [16089,11364],
+  'Cali': [16339,11763],
+  'Cartagena': [15921,11256],
+  'Cúcuta': [14281,9486],
+  'Ibagué': [16245,11607],
+  'Manizales': [16304,11688],
+  'Medellín': [16251,11641],
+  'Montería': [16171,11506],
+  'Pasto': [13920,10529],
+  'Pereira': [16276,11703],
+  'Villavicencio': [16431,11716]
+};
+let fuelCity = 'Bogotá';
+
+function fuelSourceLink(url, label) {
+  return '<a class="fuel-source" href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+}
+
+function fuelTools() {
+  return '<section class="card fuel-tools" aria-labelledby="fuel-tools-title"><h2 id="fuel-tools-title">Precios de combustible</h2>' +
+    row('pin','Consultar precios por ciudad','Gasolina corriente y diésel (ACPM)','fuel-prices') +
+    '<div class="fuel-links">' + fuelSourceLink(fuelPriceSources.stations,'Consultar precios reportados (SICOM)') +
+    fuelSourceLink(fuelPriceSources.history,'Histórico mensual (UPME)') + '</div></section>';
+}
+
+function fuelPriceResult(city) {
+  return ['Gasolina corriente','Diésel (ACPM)'].map((fuel,index)=>
+    '<div class="fuel-price"><dt>' + fuel + '</dt><dd><strong>' +
+    new Intl.NumberFormat('es-CO',{useGrouping:'always'}).format(fuelPrices[city][index]) +
+    '</strong> <span translate="no">COP</span> por galón</dd></div>'
+  ).join('');
+}
+
+function fuelPriceSheet() {
+  const cities = Object.keys(fuelPrices).sort((a,b)=>a.localeCompare(b,'es-CO'));
+  sheet('Precios de combustible',
+    '<div class="field fuel-city"><label for="fuel-city">Ciudad</label><select id="fuel-city">' +
+    cities.map(city=>'<option' + (city === fuelCity ? ' selected' : '') + '>' + city + '</option>').join('') +
+    '</select></div><dl id="fuel-price-result" class="fuel-price-list" aria-live="polite">' + fuelPriceResult(fuelCity) + '</dl>' +
+    '<p>Precios de referencia publicados para el <time datetime="2026-12-01">1 de diciembre de 2026</time>. El precio de cada estación puede variar.</p>' +
+    '<div class="fuel-links">' + fuelSourceLink(fuelPriceSources.current,'Ver Circular CREG 381 de 2026') +
+    fuelSourceLink(fuelPriceSources.updates,'Ver publicaciones recientes de la CREG') + '</div>');
+}
+
+function home(){const banners=[['Ahorra en combustible','Explora los cupones disponibles.','Ver cupones','coupons'],['Comparte Ruta5','Invita a tus amigos a explorar la app.','Invitar amigos','invite'],['Tu ahorro en un lugar','Consulta tus movimientos.','Ver historial','history']];const b=banners[slide];return '<div class="stack"><div><h1>¡Hola, conductor!</h1><p class="sub">Tu próximo viaje empieza aquí.</p></div><div class="hero"><small>RUTA5 COLOMBIA</small><strong>'+b[0]+'</strong><p>'+b[1]+'</p>'+btn(b[2],b[3],'','primary gold')+'</div><div class="dots">'+banners.map((_,i)=>'<button aria-label="Actividad '+(i+1)+'" aria-current="'+(i===slide)+'" data-action="slide" data-id="'+i+'"></button>').join('')+'</div><div class="quick">'+[['tkt','Cupones','coupons'],['pin','Estaciones','stations'],['car','Calculadora','calc']].map(x=>'<button data-action="'+x[2]+'">'+icons(x[0])+x[1]+'</button>').join('')+'</div>'+fuelTools()+'<div class="section"><h2>Explora por marca</h2><button class="link" data-action="stations">Ver todas ›</button></div><div class="rail">'+Object.keys(brands).map(b=>'<button class="logo-tile" data-action="brand" data-id="'+b+'">'+logo(b)+brands[b][0]+'</button>').join('')+'</div><div class="section"><h2>Cupones recomendados</h2><button class="link" data-action="coupons">Ver todos ›</button></div>'+offers.filter(o=>state(o)==='available').slice(0,2).map(offerCard).join('')+'</div>'}
 function catalogCard(o) {
   const st = state(o);
   const saved = data.favorites.includes(o.id);
@@ -480,6 +546,12 @@ app.addEventListener('toggle',event=>{
   if (event.target.classList.contains('catalog-options')) filtersOpen = event.target.open;
 },true);
 
+app.addEventListener('change',event=>{
+  if (event.target.id !== 'fuel-city' || !Object.hasOwn(fuelPrices,event.target.value)) return;
+  fuelCity = event.target.value;
+  modal.querySelector('#fuel-price-result').innerHTML = fuelPriceResult(fuelCity);
+});
+
 app.addEventListener('input',event=>{
   const control = event.target.dataset.couponControl;
   if (!control) return;
@@ -494,6 +566,7 @@ app.addEventListener('input',event=>{
 
 app.addEventListener('click',e=>{if(e.target===modal){pending=null;closeSheet();return}const tab=e.target.closest('[data-tab]');if(tab){e.preventDefault();pending=null;go(Number(tab.dataset.tab));return}const b=e.target.closest('[data-action]');if(!b)return;const k=b.dataset.action,id=b.dataset.id,o=offers.find(x=>x.id===id);
 if (k === 'back') { back(b); return; }
+if (k === 'fuel-prices') { fuelPriceSheet(); return; }
 if (k === 'about-demo') {
   sheet('Acerca de Ruta5',
     '<p>Ruta5 reúne referencias de estaciones de servicio en Colombia y ejemplos de cupones de combustible. Puedes crear una cuenta con tu correo, guardar cupones de ejemplo y consultar tu actividad en este dispositivo.</p>' +
