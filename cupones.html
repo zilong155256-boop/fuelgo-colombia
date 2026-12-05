@@ -36,7 +36,7 @@ const offers=[
 const names={available:'Disponible',claimed:'Obtenido',used:'Utilizado',expired:'Vencido'};
 const seed=()=>({states:{},events:[],active:null,notifications:null});
 let signedIn=false,pending=null;
-let data=seed();try{const saved=JSON.parse(localStorage.getItem('fuelgo-mx-demo-v4')||'null');if(saved&&saved.states&&Array.isArray(saved.events))data={...data,...saved};}catch(e){}
+let data=seed();try{const saved=JSON.parse(localStorage.getItem('fuelgo-mx-v4')||'null');if(saved&&saved.states&&Array.isArray(saved.events))data={...data,...saved};}catch(e){}
 function save(){try{localStorage.setItem('fuelgo-mx-demo-v4',JSON.stringify(data));}catch(e){}}
 const state=o=>data.states[o.id]||'available', money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2,minimumFractionDigits:0}).format(n)+' MXN';
 const logo=b=>brands[b][1]?'<img class="logo" src="./'+brands[b][1]+'" alt="'+brands[b][0]+'">':'<span class="logo logo-fallback" aria-label="'+brands[b][0]+'">'+brands[b][0]+'</span>';
