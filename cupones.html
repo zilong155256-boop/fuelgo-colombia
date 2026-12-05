@@ -136,7 +136,7 @@ function authForm(mode = 'login', email = '', message = '') {
     'new-password': ''
   };
   sheet(titles[mode], '<form class="auth-preview" method="post" data-auth="' + mode + '">' +
-    '<div class="auth-heading"><img src="./assets/fuelgo-borderless.svg" alt="Ruta5"><h2>' + headings[mode] + '</h2></div>' +
+    '<div class="auth-heading"><img src="./assets/ruta5-logo.jpg" alt="Ruta5"><h2>' + headings[mode] + '</h2></div>' +
     extra + '<div class="auth-fields">' + fields + '</div><p data-auth-status role="status" hidden></p>' +
     '<button class="primary full" type="submit">' + (recovery ? 'Enviar enlace' : titles[mode]) + '</button>' +
     (secondary[mode] ? '<div class="auth-switch">' + secondary[mode] + '</div>' : '') + '</form>');
@@ -311,7 +311,7 @@ function account(){
     row('shield','Privacidad y ajustes','','settings') + row('help','Ayuda y soporte','','help') +
     row('help','Acerca de Ruta5','','about-demo') + '</div></div>';
 }
-function render(keep=false){const previous=app.querySelector('.screen');const pos=keep&&previous?previous.scrollTop:0;const views=[home,coupons,qr,historyPage,account];app.innerHTML='<header class="top"><div class="brand"><img src="./assets/fuelgo-borderless.svg" alt="">Ruta5 <span style="font-size:13px;font-weight:600">Colombia</span></div><button aria-label="Mi cuenta" data-action="account">'+icons('user')+'</button></header><main class="screen" aria-label="'+labels[current]+'">'+views[current]()+'</main><nav class="nav" aria-label="Navegación principal">'+tabs.map((t,i)=>'<a href="#'+t+'" data-tab="'+i+'" aria-current="'+(i===current?'page':'false')+'">'+icons(tabIcons[i])+labels[i]+'</a>').join('')+'</nav>';app.querySelector('.screen').scrollTop=pos}
+function render(keep=false){const previous=app.querySelector('.screen');const pos=keep&&previous?previous.scrollTop:0;const views=[home,coupons,qr,historyPage,account];app.innerHTML='<header class="top"><div class="brand"><img src="./assets/ruta5-logo.jpg" alt="">Ruta5 <span style="font-size:13px;font-weight:600">Colombia</span></div><button aria-label="Mi cuenta" data-action="account">'+icons('user')+'</button></header><main class="screen" aria-label="'+labels[current]+'">'+views[current]()+'</main><nav class="nav" aria-label="Navegación principal">'+tabs.map((t,i)=>'<a href="#'+t+'" data-tab="'+i+'" aria-current="'+(i===current?'page':'false')+'">'+icons(tabIcons[i])+labels[i]+'</a>').join('')+'</nav>';app.querySelector('.screen').scrollTop=pos}
 function sheet(title,body){closeSheet();modal=document.createElement('div');modal.className='modal';modal.innerHTML='<section class="sheet" role="dialog" aria-modal="true" aria-label="'+title+'"><div class="row"><h2 class="grow">'+title+'</h2><button class="close" data-action="close" aria-label="Cerrar">'+icons('x')+'</button></div>'+body+'</section>';app.appendChild(modal);modal.querySelector('.close').focus()}
 
 function closeSheet(){if(modal)modal.remove();modal=null}
